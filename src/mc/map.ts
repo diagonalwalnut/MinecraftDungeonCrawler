@@ -3,8 +3,9 @@ import { Player, world } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { fullBox, place, Placement } from "../core/layout";
 import { Difficulty, DIFFICULTIES, generate, Size, SIZES } from "../core/plan";
-import { areaLoaded, build, clearMobs, restoreBackup, saveBackup } from "./builder";
-import { addDungeon, dungeonAbove, Dungeon, overlapsAny, removeDungeon, saveDungeons, whole } from "./registry";
+import { areaLoaded, build, clearMobs, restoreBackup, saveBackup, spawnMerchants } from "./builder";
+import { THEME_CHOICES, THEMES } from "../core/themes";
+import { addDungeon, dungeonAbove, Dungeon, overlapsAny, planOf, removeDungeon, saveDungeons, whole } from "./registry";
 import { clearCheckpointsFor, resetProgress } from "./runtime";
 import { resetTrapTimers } from "./traps";
 import { isCreative, notice, sound, tell } from "./util";
@@ -30,16 +31,22 @@ async function create(player: Player): Promise<void> {
       DIFF_KEYS.map((k) => DIFFICULTIES[k].label),
       { defaultValueIndex: 1 },
     )
+    .dropdown(
+      "Theme",
+      THEME_CHOICES.map(([, label]) => label),
+      { defaultValueIndex: 0 },
+    )
     .submitButton("Make the dungeon here");
   const res = await form.show(player);
   if (res.canceled || !res.formValues) return;
   const size = SIZE_KEYS[res.formValues[0] as number];
   const difficulty = DIFF_KEYS[res.formValues[1] as number];
+  const theme = THEME_CHOICES[res.formValues[2] as number][0];
   if (busy) return tell(player, "Another dungeon is being built. Try again in a moment.");
 
   const dim = player.dimension;
   const seed = Math.floor(Math.random() * 2 ** 31);
-  const plan = generate(size, difficulty, seed);
+  const plan = generate(size, difficulty, seed, { theme, secrets: true });
   const placed = place(plan, player.location, dim.heightRange.min);
   if (typeof placed === "string") return tell(player, placed);
   const box = fullBox(plan, placed as Placement);
@@ -55,6 +62,10 @@ async function create(player: Player): Promise<void> {
     size,
     difficulty,
     seed,
+    theme,
+    features: 2,
+    secretsOpen: [],
+    shrinesUsed: [],
     built: false,
     opened: [],
     spawned: [],
@@ -75,10 +86,12 @@ async function create(player: Player): Promise<void> {
     await build(d, progressTo(player, "Building"));
     d.built = true;
     saveDungeons();
+    spawnMerchants(d);
+    const floors = plan.floors.map((f) => THEMES[f.theme].label);
     sound(dim, player.location, "random.levelup", 0.6);
     tell(
       player,
-      `§aYour ${SIZES[size].label.split(":")[0].toLowerCase()} ${DIFFICULTIES[difficulty].label.toLowerCase()} dungeon is ready.§r Take the spiral stairs down. Each floor's stairs are caged: find the floor key. The Minotaur waits at the bottom.`,
+      `§aYour ${SIZES[size].label.split(":")[0].toLowerCase()} ${DIFFICULTIES[difficulty].label.toLowerCase()} dungeon is ready.§r Floors: ${floors.join(", ")}. Take the spiral stairs down. Each floor's stairs are caged: find the floor key. Look out for walls with an odd block in them. The Minotaur waits at the bottom.`,
     );
   } finally {
     busy = false;
@@ -91,7 +104,7 @@ async function manage(player: Player, d: Dungeon): Promise<void> {
   const form = new ActionFormData()
     .title("Dungeon Map")
     .body(
-      `${d.ownerName}'s dungeon\n${SIZES[d.size].label}, ${DIFFICULTIES[d.difficulty].label}\n${status}\n\n` +
+      `${d.ownerName}'s dungeon\n${SIZES[d.size].label}, ${DIFFICULTIES[d.difficulty].label}\nFloors: ${planOf(d).floors.map((f) => THEMES[f.theme].label).join(", ")}\n${status}\n\n` +
         (mine ? "Reset rebuilds it fresh: new enemies, loot, locked cages and the Minotaur. Remove puts the land back the way it was." : "Only the player who made it (or someone in Creative) can reset or remove it."),
     )
     .button("Reset the dungeon")
@@ -122,6 +135,7 @@ async function manage(player: Player, d: Dungeon): Promise<void> {
       await build(d, progressTo(player, "Rebuilding"));
       d.built = true;
       saveDungeons();
+      spawnMerchants(d);
       tell(player, "§aThe dungeon has been reset.§r Good luck.");
     } finally {
       busy = false;

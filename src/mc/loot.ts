@@ -1,8 +1,15 @@
 // What goes in dungeon chests (and what a Mimic drops). Deeper floors have better loot.
 import { Container, ItemStack } from "@minecraft/server";
+import { Theme, THEMES } from "../core/themes";
 
 export const KEY_ITEM = "dc:dungeon_key";
 export const MAP_ITEM = "dc:dungeon_map";
+export const COIN_ITEM = "dc:dungeon_coin";
+export const FLOOR_MAP_ITEM = "dc:floor_map";
+
+/** Dungeon Coins in a chest, by tier (the Merchant takes them). */
+const COINS: Record<string, [number, number]> = { starter: [3, 3], 0: [2, 5], 1: [3, 7], 2: [5, 10], boss: [15, 25] };
+const between = ([a, b]: [number, number]) => a + Math.floor(Math.random() * (b - a + 1));
 
 type Entry = [id: string, min: number, max: number, weight: number];
 
@@ -90,10 +97,21 @@ function roll(table: Entry[], rolls: number): ItemStack[] {
 
 export type LootKind = "starter" | "boss" | 0 | 1 | 2;
 
-export function lootFor(kind: LootKind): ItemStack[] {
-  if (kind === "starter") return roll(STARTER, 0).concat(STARTER.map(([id, n]) => new ItemStack(id, n)));
-  if (kind === "boss") return roll(BOSS, 8);
-  return roll(TIERS[kind], 4 + kind + Math.floor(Math.random() * 3));
+/** Chest contents. `theme` adds that theme's extras (and coins); `extraRolls` is for secret vaults. */
+export function lootFor(kind: LootKind, theme?: Theme, extraRolls = 0): ItemStack[] {
+  let items: ItemStack[];
+  if (kind === "starter") items = STARTER.map(([id, n]) => new ItemStack(id, n));
+  else if (kind === "boss") items = roll(BOSS, 8 + extraRolls);
+  else items = roll(TIERS[kind], 4 + kind + extraRolls + Math.floor(Math.random() * 3));
+  if (theme) {
+    const extras = THEMES[theme].loot;
+    if (extras.length && Math.random() < 0.7) {
+      const [id, min, max] = extras[Math.floor(Math.random() * extras.length)];
+      items.push(new ItemStack(id, between([min, max])));
+    }
+    items.push(new ItemStack(COIN_ITEM, between(COINS[String(kind)])));
+  }
+  return items;
 }
 
 export function makeKey(floor: number): ItemStack {

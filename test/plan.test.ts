@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CELL, cellAt, Difficulty, Floor, generate, interior, isOpen, roomAt, scatterCells, Size, SIZES } from "../src/core/plan";
+import { CELL, cellAt, Difficulty, Floor, generate, interior, isOpen, roomAt, scatterCells, secretWall, Size, SIZES } from "../src/core/plan";
 
 const SIZES_LIST: Size[] = ["small", "medium", "large"];
 const DIFFS: Difficulty[] = ["easy", "normal", "hard"];
@@ -98,5 +98,67 @@ describe("cellAt", () => {
     expect(cellAt(1, 1)).toEqual({ c: 0, r: 0 });
     expect(cellAt(7, 3)).toEqual({ c: 1, r: 0 });
     expect(cellAt(4, 3)).toBeUndefined();
+  });
+});
+
+describe("themes and secrets (0.2)", () => {
+  const open = (f: Floor, s: { a: number; b: number }) => {
+    const lo = Math.min(s.a, s.b);
+    const hi = Math.max(s.a, s.b);
+    if (hi === lo + 1) f.east[lo] = true;
+    else f.south[lo] = true;
+  };
+
+  it("mixed gives each floor a different theme; a single theme fills every floor", () => {
+    for (let seed = 1; seed < 20; seed++) {
+      const themes = generate("large", "normal", seed, { theme: "mixed" }).floors.map((f) => f.theme);
+      expect(new Set(themes).size).toBe(3);
+      expect(themes).not.toContain("classic");
+    }
+    expect(generate("large", "normal", 3, { theme: "nether" }).floors.map((f) => f.theme)).toEqual(["nether", "nether", "nether"]);
+    expect(generate("medium", "normal", 3).floors.map((f) => f.theme)).toEqual(["classic", "classic"]);
+  });
+
+  it("themes change who lives there, not the layout", () => {
+    const a = generate("large", "hard", 99, { theme: "crypt" });
+    const b = generate("large", "hard", 99, { theme: "jungle" });
+    expect(a.floors.map((f) => f.east)).toEqual(b.floors.map((f) => f.east));
+    expect(a.floors[0].spawns.flatMap((s) => s.mobs)).not.toEqual(b.floors[0].spawns.flatMap((s) => s.mobs));
+  });
+
+  it("frozen floors never get flame traps", () => {
+    for (let seed = 1; seed < 30; seed++)
+      for (const f of generate("large", "hard", seed, { theme: "frozen" }).floors) expect(f.traps.some((t) => t.kind === "flames")).toBe(false);
+  });
+
+  for (const diff of DIFFS)
+    it(`${diff}: vaults are only reachable through their secret wall, and everything is reachable once opened`, () => {
+      for (let seed = 1; seed <= 25; seed++) {
+        const plan = generate("large", diff, seed * 31, { theme: "mixed", secrets: true });
+        for (const f of plan.floors) {
+          expect(f.secrets.some((s) => s.kind === "shortcut")).toBe(true);
+          const sealed = f.secrets.filter((s) => s.kind !== "shortcut").length;
+          expect(sealed).toBeGreaterThan(0);
+          expect(reachable(f, f.start)).toBe(f.cols * f.cols - sealed);
+          // Vault chests sit in the sealed cell, and no mobs are waiting in there.
+          for (const s of f.secrets.filter((x) => x.kind !== "shortcut")) {
+            const c = s.a % f.cols;
+            const r = Math.floor(s.a / f.cols);
+            expect(f.spawns.some((sp) => cellAt(Math.floor(sp.x), Math.floor(sp.z))?.c === c && cellAt(Math.floor(sp.x), Math.floor(sp.z))?.r === r)).toBe(false);
+            if (s.kind === "vault") expect(f.chests.some((ch) => ch.bonus && ch.x === CELL * c + 2 && ch.z === CELL * r + 2)).toBe(true);
+          }
+          for (const s of f.secrets) open(f, s);
+          expect(reachable(f, f.start)).toBe(f.cols * f.cols);
+        }
+      }
+    });
+
+  it("secret walls sit on wall lines between their two cells", () => {
+    const f = generate("large", "easy", 8, { secrets: true }).floors[0];
+    for (const s of f.secrets) {
+      const w = secretWall(s, f.cols);
+      expect(w.x0 === w.x1 || w.z0 === w.z1).toBe(true);
+      expect(w.hint.x % CELL === 0 || w.hint.z % CELL === 0).toBe(true);
+    }
   });
 });

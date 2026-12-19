@@ -3,6 +3,7 @@
 // x and z start at 0 on the dungeon's west and north outer walls. Wall lines sit on multiples of
 // CELL, and cell (c, r) is the open 3x3 square from 4c+1 to 4c+3 (x) and 4r+1 to 4r+3 (z).
 import { Rng } from "./rng";
+import { Theme, ThemeChoice, THEME_ORDER, THEMES } from "./themes";
 
 export const CELL = 4;
 
@@ -29,6 +30,8 @@ interface Tuning {
   guards: [number, number];
   treasureGuards: [number, number];
   mimicChance: number;
+  /** Secret vaults/shrines and shortcuts per floor. */
+  secrets: [number, number];
 }
 
 export const DIFFICULTIES: Record<Difficulty, Tuning> = {
@@ -42,6 +45,7 @@ export const DIFFICULTIES: Record<Difficulty, Tuning> = {
     guards: [1, 1],
     treasureGuards: [0, 1],
     mimicChance: 0.15,
+    secrets: [3, 1],
   },
   normal: {
     label: "Normal",
@@ -53,6 +57,7 @@ export const DIFFICULTIES: Record<Difficulty, Tuning> = {
     guards: [1, 2],
     treasureGuards: [1, 1],
     mimicChance: 0.25,
+    secrets: [2, 1],
   },
   hard: {
     label: "Hard",
@@ -64,6 +69,7 @@ export const DIFFICULTIES: Record<Difficulty, Tuning> = {
     guards: [2, 3],
     treasureGuards: [1, 2],
     mimicChance: 0.4,
+    secrets: [1, 1],
   },
 };
 
@@ -114,6 +120,16 @@ export interface Chest {
   mimic: boolean;
   key: boolean;
   starter: boolean;
+  /** In a secret vault: one tier better. */
+  bonus?: boolean;
+}
+
+export type SecretKind = "shortcut" | "vault" | "shrine";
+/** A fake wall between cells a and b (indexes r * cols + c) that opens when hit. */
+export interface Secret {
+  a: number;
+  b: number;
+  kind: SecretKind;
 }
 
 export interface Tile {
@@ -123,6 +139,7 @@ export interface Tile {
 
 export interface Floor {
   index: number;
+  theme: Theme;
   /** 0-2: how tough this floor is (mobs, loot, look). */
   tier: number;
   cols: number;
@@ -141,24 +158,20 @@ export interface Floor {
   webs: Tile[];
   cracks: Tile[];
   mossy: Tile[];
+  secrets: Secret[];
 }
 
 export interface Plan {
   size: Size;
   difficulty: Difficulty;
   seed: number;
+  options: GenOptions;
   cells: number;
   /** Outer width in blocks (both directions). */
   width: number;
   floors: Floor[];
 }
 
-export const TIER_MOBS: readonly (readonly string[])[] = [
-  ["minecraft:zombie", "minecraft:zombie", "minecraft:skeleton", "minecraft:skeleton", "minecraft:spider"],
-  ["minecraft:husk", "minecraft:stray", "minecraft:skeleton", "minecraft:zombie", "minecraft:cave_spider", "minecraft:witch"],
-  ["minecraft:vindicator", "minecraft:wither_skeleton", "minecraft:bogged", "minecraft:stray", "minecraft:husk", "minecraft:witch"],
-];
-export const KEEPERS = ["minecraft:zombie", "minecraft:husk", "minecraft:vindicator"];
 
 const MAX_DOORS: Record<RoomKind, number> = { start: 2, stairs: 1, arena: 1, key: 1, treasure: 1, monster: 2 };
 
@@ -283,9 +296,9 @@ export function tierFor(floor: number, difficulty: Difficulty): number {
   return Math.min(2, floor + (difficulty === "hard" ? 1 : 0));
 }
 
-function mobs(rng: Rng, tier: number, [min, max]: [number, number]): string[] {
+function mobs(rng: Rng, pool: readonly string[], [min, max]: [number, number]): string[] {
   const n = rng.int(min, max);
-  return Array.from({ length: n }, () => rng.pick(TIER_MOBS[tier]));
+  return Array.from({ length: n }, () => rng.pick(pool));
 }
 
 function corners(room: Rect): Tile[] {
@@ -298,12 +311,15 @@ function corners(room: Rect): Tile[] {
   ];
 }
 
-function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undefined): Floor {
+function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undefined, theme: Theme): Floor {
   const cols = plan.cells;
   const tune = DIFFICULTIES[plan.difficulty];
   const last = index === SIZES[plan.size].floors - 1;
   const tier = tierFor(index, plan.difficulty);
   const grid = new Grid(cols);
+  const def = THEMES[theme];
+  const pool = def.mobs[tier];
+  const trapWeights = TRAP_WEIGHTS.map(([k, w]) => [k, w * (def.traps[k] ?? 1)] as const);
 
   // ---- rooms
   const half = Math.floor((cols - 2) / 2);
@@ -402,7 +418,7 @@ function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undef
   const traps: Trap[] = trapCells.slice(0, trapCount).map((i) => ({
     c: i % cols,
     r: Math.floor(i / cols),
-    kind: rng.weighted(TRAP_WEIGHTS),
+    kind: rng.weighted(trapWeights),
     hints: rng.shuffle([...Array(9).keys()]).slice(0, tune.trapHints).sort((a, b) => a - b),
   }));
   const trapAt = new Set(traps.map((t) => t.r * cols + t.c));
@@ -425,7 +441,7 @@ function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undef
         chest(spots.pop()!, { key: true });
         spawns.push({
           ...mid,
-          mobs: [KEEPERS[tier], ...mobs(rng, tier, tune.guards)],
+          mobs: [def.keepers[tier], ...mobs(rng, pool, tune.guards)],
           keeper: true,
           radius: reach,
         });
@@ -433,12 +449,12 @@ function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undef
       case "treasure": {
         const n = room.w * room.h >= 4 ? 2 : 1;
         for (let k = 0; k < n; k++) chest(spots.pop()!, { mimic: rng.chance(tune.mimicChance) });
-        const guards = mobs(rng, tier, tune.treasureGuards);
+        const guards = mobs(rng, pool, tune.treasureGuards);
         if (guards.length) spawns.push({ ...mid, mobs: guards, keeper: false, radius: reach });
         break;
       }
       case "monster":
-        spawns.push({ ...mid, mobs: mobs(rng, tier, tune.monsterGroup), keeper: false, radius: reach });
+        spawns.push({ ...mid, mobs: mobs(rng, pool, tune.monsterGroup), keeper: false, radius: reach });
         if (rng.chance(0.5)) chest(spots.pop()!);
         break;
       default:
@@ -454,7 +470,7 @@ function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undef
       spawns.push({
         x: CELL * c + 2,
         z: CELL * r + 2,
-        mobs: mobs(rng, tier, plan.difficulty === "hard" ? [1, 2] : [1, 1]),
+        mobs: mobs(rng, pool, plan.difficulty === "hard" ? [1, 2] : [1, 1]),
         keeper: false,
         radius: 6,
       });
@@ -481,8 +497,14 @@ function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undef
       }
     }
 
+  const secrets = plan.options.secrets
+    ? addSecrets(new Rng(plan.seed * 7 + index * 101 + 13), grid, roomOf, rooms, startCell, steps, trapAt, { spawns, chests, lights, webs }, tier, tune.secrets)
+    : [];
+
   return {
     index,
+    theme,
+    secrets,
     tier,
     cols,
     east: grid.east,
@@ -500,17 +522,125 @@ function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undef
   };
 }
 
-/** Builds the whole dungeon plan. The same seed and options always give the same dungeon. */
-export function generate(size: Size, difficulty: Difficulty, seed: number): Plan {
+export interface GenOptions {
+  /** Floor themes. Default "classic" (the original look). */
+  theme?: ThemeChoice;
+  /** Secret walls, vaults and shrines (added in 0.2). */
+  secrets?: boolean;
+}
+
+/** The theme of each floor. Mixed gives every floor a different theme. */
+export function floorThemes(choice: ThemeChoice, floors: number, seed: number): Theme[] {
+  if (choice !== "mixed") return Array(floors).fill(choice);
+  const order = new Rng(seed ^ 0x5eed5).shuffle([...THEME_ORDER]);
+  return Array.from({ length: floors }, (_, i) => order[i % order.length]);
+}
+
+/**
+ * Builds the whole dungeon plan. The same seed and options always give the same dungeon.
+ * Themes and secrets use their own random streams, so a Classic dungeon without secrets is
+ * exactly what version 0.1 built from the same seed.
+ */
+export function generate(size: Size, difficulty: Difficulty, seed: number, options: GenOptions = {}): Plan {
   const cells = SIZES[size].cells;
-  const plan: Plan = { size, difficulty, seed, cells, width: cells * CELL + 1, floors: [] };
+  const plan: Plan = { size, difficulty, seed, options, cells, width: cells * CELL + 1, floors: [] };
   const rng = new Rng(seed);
+  const themes = floorThemes(options.theme ?? "classic", SIZES[size].floors, seed);
   for (let i = 0; i < SIZES[size].floors; i++) {
     const prev = plan.floors[i - 1];
-    plan.floors.push(buildFloor(rng, plan, i, prev ? { c: prev.exit.c, r: prev.exit.r, w: 2, h: 2 } : undefined));
+    plan.floors.push(buildFloor(rng, plan, i, prev ? { c: prev.exit.c, r: prev.exit.r, w: 2, h: 2 } : undefined, themes[i]));
   }
   return plan;
 }
+
+// ---------------------------------------------------------------- secrets
+
+function addSecrets(
+  rng: Rng,
+  grid: Grid,
+  roomOf: number[],
+  rooms: Room[],
+  startCell: number,
+  steps: number[],
+  trapAt: Set<number>,
+  content: { spawns: Spawn[]; chests: Chest[]; lights: Tile[]; webs: Tile[] },
+  tier: number,
+  [vaults, shortcuts]: [number, number],
+): Secret[] {
+  const cols = grid.cols;
+  const secrets: Secret[] = [];
+  const used = new Set<number>();
+  const inCell = (t: Tile, i: number) => cellAt(Math.floor(t.x), Math.floor(t.z))?.c === i % cols && cellAt(Math.floor(t.x), Math.floor(t.z))?.r === Math.floor(i / cols);
+  const exitIndex = rooms.findIndex((r) => r.kind === "stairs" || r.kind === "arena");
+
+  // Vaults and shrines: a dead end gets walled off and reopened through a secret wall instead.
+  const deadEnds = rng.shuffle(
+    [...Array(grid.n).keys()].filter((i) => roomOf[i] < 0 && grid.degree(i) === 1 && !trapAt.has(i) && steps[i] >= 3),
+  );
+  for (const i of deadEnds) {
+    if (secrets.length >= vaults) break;
+    if (used.has(i)) continue;
+    const open = grid.neighbours(i).find((n) => grid.isOpen(i, n))!;
+    const others = grid.neighbours(i).filter((n) => n !== open && !used.has(n) && roomOf[n] !== exitIndex);
+    if (!others.length) continue;
+    grid.set(i, open, false);
+    const b = rng.pick(others);
+    // Still connected once the secret wall is open? (It always is: i only hung off `open`.)
+    grid.set(i, b, true);
+    const ok = grid.connected(startCell);
+    grid.set(i, b, false);
+    if (!ok) {
+      grid.set(i, open, true);
+      continue;
+    }
+    used.add(i);
+    used.add(b);
+    const kind: SecretKind = rng.chance(0.35) ? "shrine" : "vault";
+    secrets.push({ a: i, b, kind });
+    content.spawns.splice(0, content.spawns.length, ...content.spawns.filter((s) => !inCell(s, i)));
+    content.lights.splice(0, content.lights.length, ...content.lights.filter((l) => !inCell(l, i)));
+    content.webs.splice(0, content.webs.length, ...content.webs.filter((l) => !inCell(l, i)));
+    if (kind === "vault")
+      content.chests.push({ x: CELL * (i % cols) + 2, z: CELL * Math.floor(i / cols) + 2, tier: Math.min(2, tier + 1), mimic: false, key: false, starter: false, bonus: true });
+  }
+
+  // Shortcuts: a closed wall between two corridor cells that are far apart by the maze.
+  for (let s = 0; s < shortcuts; s++) {
+    const options: { a: number; b: number; gain: number }[] = [];
+    for (let i = 0; i < grid.n; i++) {
+      if (roomOf[i] >= 0 || used.has(i) || trapAt.has(i)) continue;
+      for (const n of grid.neighbours(i)) {
+        if (n < i || roomOf[n] >= 0 || used.has(n) || trapAt.has(n) || grid.isOpen(i, n)) continue;
+        const gain = Math.abs(steps[i] - steps[n]);
+        if (gain >= 8) options.push({ a: i, b: n, gain });
+      }
+    }
+    if (!options.length) break;
+    options.sort((x, y) => y.gain - x.gain);
+    const pick = rng.pick(options.slice(0, Math.max(1, Math.ceil(options.length * 0.3))));
+    used.add(pick.a);
+    used.add(pick.b);
+    secrets.push({ a: pick.a, b: pick.b, kind: "shortcut" });
+  }
+  return secrets;
+}
+
+/** Floor-local blocks of a secret wall (3 wide, 1 thick), and the tell-tale block in the middle. */
+export function secretWall(s: Secret, cols: number): { x0: number; z0: number; x1: number; z1: number; hint: Tile } {
+  const lo = Math.min(s.a, s.b);
+  const hi = Math.max(s.a, s.b);
+  const c = lo % cols;
+  const r = Math.floor(lo / cols);
+  if (hi === lo + 1) {
+    const x = CELL * c + CELL;
+    return { x0: x, z0: CELL * r + 1, x1: x, z1: CELL * r + 3, hint: { x, z: CELL * r + 2 } };
+  }
+  const z = CELL * r + CELL;
+  return { x0: CELL * c + 1, z0: z, x1: CELL * c + 3, z1: z, hint: { x: CELL * c + 2, z } };
+}
+
+/** The cell (index) of a vault or shrine: the side of the wall that's otherwise sealed. */
+export const secretCell = (s: Secret) => s.a;
 
 // ---------------------------------------------------------------- queries used at runtime
 
