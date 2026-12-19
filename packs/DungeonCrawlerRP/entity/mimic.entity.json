@@ -1,0 +1,32 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "dc:mimic",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/dc/mimic"
+      },
+      "geometry": {
+        "default": "geometry.dc_mimic"
+      },
+      "render_controllers": [
+        "controller.render.dc_default"
+      ],
+      "animations": {
+        "chomp": "animation.dc_mimic.chomp"
+      },
+      "scripts": {
+        "animate": [
+          "chomp"
+        ]
+      },
+      "spawn_egg": {
+        "base_color": "#8c6034",
+        "overlay_color": "#c8323c"
+      }
+    }
+  }
+}

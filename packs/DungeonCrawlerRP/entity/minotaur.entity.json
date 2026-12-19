@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "dc:minotaur",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/dc/minotaur"
+      },
+      "geometry": {
+        "default": "geometry.dc_minotaur"
+      },
+      "render_controllers": [
+        "controller.render.dc_default"
+      ],
+      "animations": {
+        "walk": "animation.dc_minotaur.walk",
+        "attack": "animation.dc_minotaur.attack",
+        "look": "animation.dc_minotaur.look"
+      },
+      "scripts": {
+        "animate": [
+          "walk",
+          "attack",
+          "look"
+        ]
+      },
+      "spawn_egg": {
+        "base_color": "#5a3a22",
+        "overlay_color": "#e8dcbc"
+      }
+    }
+  }
+}

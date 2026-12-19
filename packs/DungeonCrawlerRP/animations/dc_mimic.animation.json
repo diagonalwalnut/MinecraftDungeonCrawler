@@ -1,0 +1,24 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.dc_mimic.chomp": {
+      "loop": true,
+      "bones": {
+        "lid": {
+          "rotation": [
+            "-math.abs(math.sin(q.life_time * 500)) * 32 * (q.has_target ? 1 : 0)",
+            0,
+            0
+          ]
+        },
+        "base": {
+          "position": [
+            0,
+            "math.abs(math.sin(q.life_time * 500)) * 1.5 * math.min(1, q.modified_move_speed * 3)",
+            0
+          ]
+        }
+      }
+    }
+  }
+}

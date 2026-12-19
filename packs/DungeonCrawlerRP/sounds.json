@@ -1,0 +1,31 @@
+{
+  "entity_sounds": {
+    "entities": {
+      "dc:minotaur": {
+        "volume": 1,
+        "pitch": [
+          0.6,
+          0.8
+        ],
+        "events": {
+          "ambient": "mob.ravager.ambient",
+          "hurt": "mob.ravager.hurt",
+          "death": "mob.ravager.death",
+          "step": "mob.ravager.step"
+        }
+      },
+      "dc:mimic": {
+        "volume": 1,
+        "pitch": [
+          0.8,
+          1.2
+        ],
+        "events": {
+          "hurt": "random.chestclosed",
+          "death": "random.chestopen",
+          "step": "mob.zombie.wood"
+        }
+      }
+    }
+  }
+}

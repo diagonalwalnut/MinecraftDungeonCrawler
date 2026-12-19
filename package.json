@@ -1,0 +1,23 @@
+{
+  "name": "minecraft-dungeon-crawler",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minecraft Bedrock add-on: generated maze dungeons with traps, mobs, keys, loot and a Minotaur",
+  "type": "module",
+  "scripts": {
+    "gen": "node tools/gen-assets.mjs",
+    "build": "node tools/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "package": "npm run build && node tools/package.mjs",
+    "release": "npm run build && node tools/package.mjs --release"
+  },
+  "devDependencies": {
+    "@minecraft/server": "2.4.0",
+    "@minecraft/server-ui": "2.0.0",
+    "esbuild": "^0.28.2",
+    "jszip": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
