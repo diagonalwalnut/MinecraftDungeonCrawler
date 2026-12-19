@@ -1,0 +1,32 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "dc:merchant",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/dc/merchant"
+      },
+      "geometry": {
+        "default": "geometry.dc_merchant"
+      },
+      "render_controllers": [
+        "controller.render.dc_default"
+      ],
+      "animations": {
+        "look": "animation.dc_merchant.look"
+      },
+      "scripts": {
+        "animate": [
+          "look"
+        ]
+      },
+      "spawn_egg": {
+        "base_color": "#463460",
+        "overlay_color": "#d4b43c"
+      }
+    }
+  }
+}

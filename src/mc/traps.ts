@@ -1,7 +1,8 @@
 // What each hidden floor trap does when a player steps on it.
 import { Dimension, EntityDamageCause, Player, system, world } from "@minecraft/server";
 import { floorY, Vec3 } from "../core/layout";
-import { CELL, centre, Floor, isOpen, scatterCells, TIER_MOBS, Trap, TrapKind } from "../core/plan";
+import { CELL, centre, Floor, isOpen, scatterCells, Trap, TrapKind } from "../core/plan";
+import { THEMES } from "../core/themes";
 import { tagOf } from "./builder";
 import { Dungeon, planOf, saveDungeons, worldPos } from "./registry";
 import { blockAt, isValid, later, notice, particle, setBlock, sound } from "./util";
@@ -135,7 +136,8 @@ function cage(dim: Dimension, d: Dungeon, k: number, t: Trap, idx: number, p: Pl
   const corners = cellTiles(d, k, t).filter((_, i) => i !== 4 && i % 2 === 0);
   for (let i = 0; i < n; i++) {
     try {
-      const mob = dim.spawnEntity(TIER_MOBS[f.tier][Math.floor(Math.random() * TIER_MOBS[f.tier].length)], {
+      const pool = THEMES[f.theme].mobs[f.tier];
+      const mob = dim.spawnEntity(pool[Math.floor(Math.random() * pool.length)], {
         x: corners[i % corners.length].x + 0.5,
         y: corners[i % corners.length].y,
         z: corners[i % corners.length].z + 0.5,

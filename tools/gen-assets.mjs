@@ -16,7 +16,7 @@ const write = (path, data) => {
   writeFileSync(path, typeof data === "string" || Buffer.isBuffer(data) ? data : JSON.stringify(data, null, 2) + "\n");
 };
 
-for (const d of ["items", "entities", "recipes", "loot_tables"]) rmSync(join(BP, d), { recursive: true, force: true });
+for (const d of ["items", "entities", "recipes", "loot_tables", "trading"]) rmSync(join(BP, d), { recursive: true, force: true });
 for (const d of ["textures", "entity", "models", "animations", "render_controllers"]) rmSync(join(RP, d), { recursive: true, force: true });
 
 const lang = [];
@@ -81,6 +81,42 @@ const ITEM_ART = {
     "..bbbbbbbbbbbb..",
     "................",
   ],
+  dungeon_coin: [
+    "................",
+    "................",
+    "................",
+    ".....oooooo.....",
+    "....oyyyyyyo....",
+    "...oyYYyyYYyo...",
+    "...oyYyooyYyo...",
+    "...oyyoyyoyyo...",
+    "...oyyoyyoyyo...",
+    "...oyYyooyYyo...",
+    "...oyYYyyYYyo...",
+    "....oyyyyyyo....",
+    ".....oooooo.....",
+    "................",
+    "................",
+    "................",
+  ],
+  floor_map: [
+    "................",
+    "..PPPPPPPPPPPP..",
+    "..PpppppppppPP..",
+    "..PpBBBBBpBpPP..",
+    "..Ppp.pBp.BpPP..",
+    "..PpB.p.pBBpPP..",
+    "..PpBBBpp.ppPP..",
+    "..Ppp.pBBBBpPP..",
+    "..PpBpp.y.ppPP..",
+    "..PpB.ByyyBpPP..",
+    "..PpBBBpyBBpPP..",
+    "..PpppppppppPP..",
+    "..PPPPPPPPPPPP..",
+    "...bb......bb...",
+    "................",
+    "................",
+  ],
   dungeon_key: [
     "................",
     "................",
@@ -104,6 +140,8 @@ const ITEM_ART = {
 const ITEMS = {
   dungeon_map: { name: "Dungeon Map", stack: 1, category: "equipment" },
   dungeon_key: { name: "Dungeon Key", stack: 16, category: "items" },
+  dungeon_coin: { name: "Dungeon Coin", stack: 64, category: "items" },
+  floor_map: { name: "Floor Map", stack: 16, category: "equipment" },
 };
 for (const [id, it] of Object.entries(ITEMS)) {
   saveItemTex(id, sprite(ITEM_ART[id]));
@@ -338,9 +376,62 @@ const mimicBones = [
   },
 ];
 
+// Merchant: a hooded traveller with a big pack and a lantern.
+const ROBE = [70, 52, 96];
+const ROBE_DARK = [48, 34, 70];
+const SKIN_SHADOW = [40, 30, 34];
+const hoodFace = (tex, x0, y0, w, h) => {
+  tex.fill(SKIN_SHADOW, x0 + 1, y0 + 2, w - 2, h - 3);
+  tex.set(x0 + 2, y0 + 4, [250, 220, 90]);
+  tex.set(x0 + w - 3, y0 + 4, [250, 220, 90]);
+};
+const trim = (tex, x0, y0, w, h) => {
+  for (let x = x0; x < x0 + w; x++) tex.set(x, y0 + h - 1, [212, 180, 60]);
+};
+const merchantBones = [
+  { name: "root", pivot: [0, 0, 0], cubes: [] },
+  {
+    name: "body",
+    parent: "root",
+    pivot: [0, 12, 0],
+    cubes: [
+      { o: [-4, 0, -3], s: [8, 24, 6], c: ROBE, paint: { front: trim, back: trim } },
+      { o: [-4.5, 11, -3.5], s: [9, 2, 7], c: [120, 84, 44] },
+      // Backpack with a bedroll
+      { o: [-4, 10, 3], s: [8, 11, 4], c: [120, 84, 44] },
+      { o: [-5, 21, 3], s: [10, 3, 4], c: [150, 60, 50] },
+    ],
+  },
+  {
+    name: "head",
+    parent: "body",
+    pivot: [0, 24, 0],
+    cubes: [
+      { o: [-4, 24, -4], s: [8, 9, 8], c: ROBE_DARK, paint: { front: hoodFace } },
+      { o: [-1, 26, -5], s: [2, 3, 1], c: [190, 150, 120] },
+    ],
+  },
+  {
+    name: "arms",
+    parent: "body",
+    pivot: [0, 21, 0],
+    cubes: [{ o: [-6, 14, -5], s: [12, 4, 4], c: ROBE }],
+  },
+  {
+    name: "lantern",
+    parent: "body",
+    pivot: [6, 20, -2],
+    cubes: [
+      { o: [6, 12, -3], s: [3, 4, 3], c: [250, 200, 80], noise: 6 },
+      { o: [7, 16, -2], s: [1, 4, 1], c: [60, 60, 66], noise: 4 },
+    ],
+  },
+];
+
 const models = {
   minotaur: buildModel("dc_minotaur", 128, minotaurBones, { boundsW: 4, boundsH: 4 }),
   mimic: buildModel("dc_mimic", 64, mimicBones, { boundsW: 2, boundsH: 2 }),
+  merchant: buildModel("dc_merchant", 64, merchantBones, { boundsW: 2, boundsH: 3 }),
 };
 for (const [id, m] of Object.entries(models)) {
   write(join(RP, `models/entity/dc_${id}.geo.json`), m.geo);
@@ -382,6 +473,19 @@ write(join(RP, "animations/dc_mimic.animation.json"), {
   },
 });
 
+write(join(RP, "animations/dc_merchant.animation.json"), {
+  format_version: "1.8.0",
+  animations: {
+    "animation.dc_merchant.look": {
+      loop: true,
+      bones: {
+        head: { rotation: ["q.target_x_rotation", "q.target_y_rotation", 0] },
+        lantern: { rotation: [0, 0, "math.sin(q.life_time * 90) * 6"] },
+      },
+    },
+  },
+});
+
 write(join(RP, "render_controllers/dc.render_controllers.json"), {
   format_version: "1.8.0",
   render_controllers: {
@@ -397,6 +501,7 @@ write(join(RP, "render_controllers/dc.render_controllers.json"), {
 const CLIENT = {
   minotaur: { anims: { walk: "animation.dc_minotaur.walk", attack: "animation.dc_minotaur.attack", look: "animation.dc_minotaur.look" }, egg: ["#5a3a22", "#e8dcbc"] },
   mimic: { anims: { chomp: "animation.dc_mimic.chomp" }, egg: ["#8c6034", "#c8323c"] },
+  merchant: { anims: { look: "animation.dc_merchant.look" }, egg: ["#463460", "#d4b43c"] },
 };
 for (const [id, c] of Object.entries(CLIENT)) {
   write(join(RP, `entity/${id}.entity.json`), {
@@ -489,7 +594,81 @@ write(join(BP, "entities/mimic.json"), {
   },
 });
 
-lang.push(`entity.${NS}:minotaur.name=Minotaur`, `entity.${NS}:mimic.name=Mimic`);
+// The Merchant: stands still, can't be hurt, trades for Dungeon Coins and emeralds.
+write(join(BP, "entities/merchant.json"), {
+  format_version: FORMAT,
+  "minecraft:entity": {
+    description: { identifier: `${NS}:merchant`, is_spawnable: true, is_summonable: true },
+    components: {
+      "minecraft:type_family": { family: ["dungeon_merchant", "npc", "mob"] },
+      "minecraft:health": { value: 20, max: 20 },
+      "minecraft:collision_box": { width: 0.6, height: 2.1 },
+      "minecraft:movement": { value: 0 },
+      "minecraft:physics": {},
+      "minecraft:pushable": { is_pushable: false, is_pushable_by_piston: false },
+      "minecraft:knockback_resistance": { value: 1 },
+      "minecraft:nameable": { always_show: true },
+      "minecraft:damage_sensor": { triggers: [{ cause: "all", deals_damage: "no" }] },
+      "minecraft:economy_trade_table": {
+        display_name: "entity.dc:merchant.name",
+        table: "trading/dc_merchant.json",
+        new_screen: true,
+        persist_trades: true,
+      },
+      "minecraft:behavior.trade_with_player": { priority: 1 },
+      "minecraft:behavior.look_at_trading_player": { priority: 2 },
+      "minecraft:behavior.look_at_player": { priority: 3, look_distance: 8, probability: 1 },
+    },
+  },
+});
+
+const coin = (n) => [{ item: `${NS}:dungeon_coin`, quantity: n }];
+const emerald = (n) => [{ item: "minecraft:emerald", quantity: n }];
+const potion = (data, n = 1) => ({ item: "minecraft:potion", quantity: n, functions: [{ function: "set_data", data }] });
+const trade = (wants, gives, max = 12) => ({ wants, gives: [gives], trader_exp: 0, max_uses: max, reward_exp: false });
+write(join(BP, "trading/dc_merchant.json"), {
+  tiers: [
+    {
+      total_exp_required: 0,
+      groups: [
+        {
+          num_to_select: 3,
+          trades: [
+            trade(coin(4), { item: "minecraft:cooked_beef", quantity: 4 }),
+            trade(coin(3), { item: "minecraft:bread", quantity: 6 }),
+            trade(coin(10), { item: "minecraft:golden_apple", quantity: 1 }, 3),
+            trade(coin(4), { item: "minecraft:torch", quantity: 16 }),
+            trade(coin(5), { item: "minecraft:arrow", quantity: 16 }),
+          ],
+        },
+        {
+          num_to_select: 3,
+          trades: [
+            trade(coin(8), potion(21), 4),
+            trade(coin(8), potion(28), 4),
+            trade(coin(6), potion(14), 4),
+            trade(coin(6), potion(12), 4),
+            trade(coin(5), potion(5), 4),
+            trade(coin(10), potion(31), 3),
+          ],
+        },
+        {
+          num_to_select: 2,
+          trades: [
+            trade(coin(12), { item: `${NS}:floor_map`, quantity: 1 }, 2),
+            trade(emerald(4), { item: `${NS}:floor_map`, quantity: 1 }, 2),
+            trade(coin(14), { item: "minecraft:shield", quantity: 1 }, 1),
+            trade(coin(16), { item: "minecraft:iron_chestplate", quantity: 1 }, 1),
+            trade(emerald(3), { item: "minecraft:ender_pearl", quantity: 1 }, 4),
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+lang.push(`entity.${NS}:minotaur.name=Minotaur`, `entity.${NS}:mimic.name=Mimic`, `entity.${NS}:merchant.name=Dungeon Merchant`);
+lang.push(`item.spawn_egg.entity.${NS}:merchant.name=Dungeon Merchant Spawn Egg`);
 lang.push(`item.spawn_egg.entity.${NS}:minotaur.name=Minotaur Spawn Egg`, `item.spawn_egg.entity.${NS}:mimic.name=Mimic Spawn Egg`);
 
 write(join(RP, "sounds.json"), {
@@ -575,4 +754,4 @@ export function packIcon(size = 128) {
 write(join(RP, "pack_icon.png"), packIcon().png());
 write(join(BP, "pack_icon.png"), packIcon().png());
 
-console.log(`Generated ${Object.keys(ITEMS).length} items, 2 entities with models.`);
+console.log(`Generated ${Object.keys(ITEMS).length} items, ${Object.keys(models).length} entities with models.`);

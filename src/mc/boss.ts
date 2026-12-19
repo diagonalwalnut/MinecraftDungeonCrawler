@@ -2,6 +2,7 @@
 import { Entity, EntityDamageCause, Player, system, world } from "@minecraft/server";
 import { floorY, formatTime, Vec3 } from "../core/layout";
 import { centre } from "../core/plan";
+import { Theme } from "../core/themes";
 import { tagOf } from "./builder";
 import { fill, lootFor } from "./loot";
 import { allDungeons, Dungeon, dungeonAt, planOf, saveDungeons, worldPos } from "./registry";
@@ -11,6 +12,7 @@ export const MINOTAUR = "dc:minotaur";
 export const MIMIC = "dc:mimic";
 const PROP_DUNGEON = "dc:dungeon";
 const PROP_TIER = "dc:tier";
+const PROP_THEME = "dc:theme";
 
 type Phase = "idle" | "windup" | "charge" | "stunned";
 interface State {
@@ -76,6 +78,7 @@ export function springMimic(d: Dungeon, k: number, chestIndex: number, opener: P
     const m = dim.spawnEntity(MIMIC, { x: at.x + 0.5, y: at.y, z: at.z + 0.5 });
     m.addTag(tagOf(d));
     m.setDynamicProperty(PROP_TIER, ch.tier);
+    if ((d.features ?? 1) >= 2) m.setDynamicProperty(PROP_THEME, f.theme);
     m.setDynamicProperty(PROP_DUNGEON, d.id);
   } catch {
     // peaceful
@@ -248,7 +251,7 @@ function onMinotaurDeath(e: Entity, at: Vec3): void {
   const chestAt = worldPos(d, k, c.x, c.z + 2);
   if (setBlock(dim, chestAt, "minecraft:chest")) {
     const container = blockAt(dim, chestAt)?.getComponent("minecraft:inventory")?.container;
-    if (container) fill(container, lootFor("boss"));
+    if (container) fill(container, lootFor("boss", (d.features ?? 1) >= 2 ? plan.floors[k].theme : undefined));
   }
   sound(dim, at, "random.levelup", 0.8, 2);
   const time = d.clearedMs !== undefined ? `Cleared in ${formatTime(d.clearedMs)}` : "Dungeon cleared";
@@ -295,10 +298,11 @@ export function startBosses(): void {
         onMinotaurDeath(e, at);
       } else if (e.typeId === MIMIC) {
         const tier = (e.getDynamicProperty(PROP_TIER) as number | undefined) ?? 0;
+        const theme = e.getDynamicProperty(PROP_THEME) as Theme | undefined;
         const at = { ...e.location };
         const dim = e.dimension;
         later(1, () => {
-          for (const item of lootFor(Math.min(2, Math.max(0, tier)) as 0)) dim.spawnItem(item, at);
+          for (const item of lootFor(Math.min(2, Math.max(0, tier)) as 0, theme)) dim.spawnItem(item, at);
         });
       }
     } catch {
