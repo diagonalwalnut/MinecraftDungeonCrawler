@@ -3,6 +3,7 @@
 import { Dimension, world } from "@minecraft/server";
 import { bodyBox, Box, floorAt, floorY, fullBox, inBox, Placement, Vec3 } from "../core/layout";
 import { Difficulty, Floor, generate, Plan, Size } from "../core/plan";
+import { ThemeChoice } from "../core/themes";
 import { loadJson, saveJson } from "./storage";
 
 export interface Dungeon extends Placement {
@@ -13,6 +14,14 @@ export interface Dungeon extends Placement {
   size: Size;
   difficulty: Difficulty;
   seed: number;
+  /** Floor themes (0.2+). Missing on 0.1 dungeons, which are Classic. */
+  theme?: ThemeChoice;
+  /** Which generator features the dungeon was made with: 1 = 0.1, 2 = 0.2 (secret walls). */
+  features?: number;
+  /** Secret walls already opened ("floor:index"). */
+  secretsOpen?: string[];
+  /** Shrines already used ("floor:index"). */
+  shrinesUsed?: string[];
   /** Structure holding the land as it was before the dungeon, or undefined if it couldn't be saved. */
   backup?: string;
   built: boolean;
@@ -53,7 +62,7 @@ export function removeDungeon(d: Dungeon): void {
 export function planOf(d: Dungeon): Plan {
   let p = plans.get(d.id);
   if (!p) {
-    p = generate(d.size, d.difficulty, d.seed);
+    p = generate(d.size, d.difficulty, d.seed, { theme: d.theme ?? "classic", secrets: (d.features ?? 1) >= 2 });
     plans.set(d.id, p);
   }
   return p;

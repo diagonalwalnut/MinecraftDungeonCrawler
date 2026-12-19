@@ -7,6 +7,12 @@
     },
     "dc_dungeon_key": {
       "textures": "textures/items/dc/dungeon_key"
+    },
+    "dc_dungeon_coin": {
+      "textures": "textures/items/dc/dungeon_coin"
+    },
+    "dc_floor_map": {
+      "textures": "textures/items/dc/floor_map"
     }
   }
 }

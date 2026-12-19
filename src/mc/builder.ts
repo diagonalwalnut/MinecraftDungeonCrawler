@@ -1,47 +1,12 @@
 // Builds a dungeon into the world (spread over many ticks), and takes it away again.
 import { BlockVolume, Dimension, StructureSaveMode, system, world } from "@minecraft/server";
 import { cageRing, floorY, spiral, Vec3 } from "../core/layout";
-import { CELL, centre, Floor, interior, Plan } from "../core/plan";
+import { CELL, centre, Floor, interior, Plan, secretCell, secretWall } from "../core/plan";
+import { paletteFor, THEMES } from "../core/themes";
 import { fill, lootFor, makeKey } from "./loot";
 import { Dungeon, planOf, whole, worldPos } from "./registry";
 import { blockAt, setBlock } from "./util";
 
-export interface Palette {
-  wall: string;
-  floor: string;
-  crack: string;
-  moss: string;
-  step: string;
-  post: string;
-}
-
-/** Each floor down looks darker: stone bricks, then deepslate, then blackstone. */
-export const PALETTES: Palette[] = [
-  {
-    wall: "minecraft:stone_bricks",
-    floor: "minecraft:stone_bricks",
-    crack: "minecraft:cracked_stone_bricks",
-    moss: "minecraft:mossy_stone_bricks",
-    step: "minecraft:smooth_stone",
-    post: "minecraft:chiseled_stone_bricks",
-  },
-  {
-    wall: "minecraft:deepslate_bricks",
-    floor: "minecraft:deepslate_tiles",
-    crack: "minecraft:cracked_deepslate_tiles",
-    moss: "minecraft:cobbled_deepslate",
-    step: "minecraft:polished_deepslate",
-    post: "minecraft:chiseled_deepslate",
-  },
-  {
-    wall: "minecraft:polished_blackstone_bricks",
-    floor: "minecraft:polished_blackstone_bricks",
-    crack: "minecraft:cracked_polished_blackstone_bricks",
-    moss: "minecraft:gilded_blackstone",
-    step: "minecraft:polished_blackstone",
-    post: "minecraft:chiseled_polished_blackstone",
-  },
-];
 
 export const tagOf = (d: Dungeon) => `dc_${d.id}`;
 
@@ -71,7 +36,7 @@ export function stairsCentre(d: Dungeon, f: Floor): { x: number; z: number } {
 }
 
 function floorOps(dim: Dimension, d: Dungeon, plan: Plan, f: Floor, ops: Op[]): void {
-  const pal = PALETTES[f.tier];
+  const pal = paletteFor(f.theme, f.tier);
   const Y = floorY(d, f.index);
   const W = plan.width;
   const at = (x: number, z: number, dy = 1) => worldPos(d, f.index, x, z, dy);
@@ -100,18 +65,32 @@ function floorOps(dim: Dimension, d: Dungeon, plan: Plan, f: Floor, ops: Op[]): 
     for (const t of f.mossy) setBlock(dim, at(t.x, t.z, 0), pal.moss);
   });
   ops.push(() => {
-    for (const t of f.webs) setBlock(dim, at(t.x, t.z, 4), "minecraft:web");
-    for (const l of f.lights) setBlock(dim, at(l.x, l.z), l.soul ? "minecraft:soul_lantern" : "minecraft:lantern");
+    if (pal.ceilingDeco) for (const t of f.webs) setBlock(dim, at(t.x, t.z, 4), pal.ceilingDeco);
+    for (const l of f.lights) setBlock(dim, at(l.x, l.z), l.soul ? pal.corridorLight : pal.light);
+  });
+  // Secret walls: solid like the rest, with one tell-tale block at eye height. Shrines get an altar.
+  ops.push(() => {
+    for (const s of f.secrets) {
+      const w = secretWall(s, f.cols);
+      setBlock(dim, at(w.hint.x, w.hint.z, 2), pal.post);
+      if (s.kind === "shrine") {
+        const i = secretCell(s);
+        setBlock(dim, at(CELL * (i % f.cols) + 2, CELL * Math.floor(i / f.cols) + 2), "minecraft:enchanting_table");
+        setBlock(dim, at(CELL * (i % f.cols) + 2, CELL * Math.floor(i / f.cols) + 2, 0), pal.post);
+      }
+    }
   });
   f.chests.forEach((ch) => {
     ops.push(() => {
+      const kind = ch.tier as 0;
+      const th = (d.features ?? 1) >= 2 ? f.theme : undefined;
       const items = ch.mimic
         ? []
         : ch.starter
-          ? lootFor("starter")
+          ? lootFor("starter", th)
           : ch.key
-            ? [makeKey(f.index), ...lootFor(f.tier as 0)]
-            : lootFor(f.tier as 0);
+            ? [makeKey(f.index), ...lootFor(kind, th)]
+            : lootFor(kind, th, ch.bonus ? 3 : 0);
       placeChest(dim, at(ch.x, ch.z), items);
     });
   });
@@ -131,7 +110,7 @@ function floorOps(dim: Dimension, d: Dungeon, plan: Plan, f: Floor, ops: Op[]): 
 
 function stairsOps(dim: Dimension, d: Dungeon, f: Floor, ops: Op[]): void {
   if (f.exit.kind !== "stairs") return;
-  const pal = PALETTES[f.tier];
+  const pal = paletteFor(f.theme, f.tier);
   const { x, z } = stairsCentre(d, f);
   const top = floorY(d, f.index);
   const s = spiral(x, z, top, floorY(d, f.index + 1));
@@ -143,8 +122,8 @@ function stairsOps(dim: Dimension, d: Dungeon, f: Floor, ops: Op[]): void {
   });
 }
 
-function entranceOps(dim: Dimension, d: Dungeon, ops: Op[]): void {
-  const pal = PALETTES[0];
+function entranceOps(dim: Dimension, d: Dungeon, plan: Plan, ops: Op[]): void {
+  const pal = paletteFor(plan.floors[0].theme, 0);
   const e = d.entrance;
   const s = spiral(e.x, e.z, e.y - 1, d.top);
   ops.push(() => {
@@ -237,7 +216,7 @@ export function build(d: Dungeon, progress: (pct: number) => void): Promise<void
   const ops: Op[] = [];
   for (const f of plan.floors) floorOps(dim, d, plan, f, ops);
   for (const f of plan.floors) stairsOps(dim, d, f, ops);
-  entranceOps(dim, d, ops);
+  entranceOps(dim, d, plan, ops);
   return new Promise((resolve) => {
     function* job(): Generator<void, void, void> {
       let last = -1;
@@ -258,6 +237,26 @@ export function build(d: Dungeon, progress: (pct: number) => void): Promise<void
     }
     system.runJob(job());
   });
+}
+
+export const MERCHANT = "dc:merchant";
+
+/** A merchant waits at the start of every floor after the first: you meet them coming off the stairs. */
+export function spawnMerchants(d: Dungeon): void {
+  if ((d.features ?? 1) < 2) return;
+  const dim = world.getDimension(d.dim);
+  for (const f of planOf(d).floors) {
+    if (f.index === 0) continue;
+    const c = centre(f.start);
+    const at = worldPos(d, f.index, c.x + 3, c.z);
+    try {
+      const m = dim.spawnEntity(MERCHANT, { x: at.x + 0.5, y: at.y, z: at.z + 0.5 });
+      m.addTag(tagOf(d));
+      m.nameTag = `§e${f.theme === "classic" ? "Dungeon" : THEMES[f.theme].label} Merchant`;
+    } catch (e) {
+      console.warn(`[dc] merchant: ${e}`);
+    }
+  }
 }
 
 /** Clears and re-places the cage around a floor's stairs (used when a Reset closes it again). */
