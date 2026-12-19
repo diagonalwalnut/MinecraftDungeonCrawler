@@ -2,12 +2,12 @@
   "format_version": 2,
   "header": {
     "name": "Dungeon Crawler (Resources)",
-    "description": "Version 0.2.0. Textures and models for the Dungeon Crawler add-on.",
+    "description": "Version 0.2.1. Textures and models for the Dungeon Crawler add-on.",
     "uuid": "0d565633-fcde-4d03-bec8-4318d302000b",
     "version": [
       0,
       2,
-      0
+      1
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         0,
         2,
-        0
+        1
       ]
     }
   ]

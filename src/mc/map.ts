@@ -105,7 +105,7 @@ async function manage(player: Player, d: Dungeon): Promise<void> {
     .title("Dungeon Map")
     .body(
       `${d.ownerName}'s dungeon\n${SIZES[d.size].label}, ${DIFFICULTIES[d.difficulty].label}\nFloors: ${planOf(d).floors.map((f) => THEMES[f.theme].label).join(", ")}\n${status}\n\n` +
-        (mine ? "Reset rebuilds it fresh: new enemies, loot, locked cages and the Minotaur. Remove puts the land back the way it was." : "Only the player who made it (or someone in Creative) can reset or remove it."),
+        (mine ? "Reset rebuilds it fresh: new enemies, loot, locked cages, and the Minotaur. Remove puts the land back the way it was." : "Only the player who made it (or someone in Creative) can reset or remove it."),
     )
     .button("Reset the dungeon")
     .button("Remove the dungeon")

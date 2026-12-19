@@ -2,7 +2,7 @@
 //
 // Bump VERSION before every release so Minecraft sees a newer pack version. In-game pack names
 // stay fixed (a changed name makes Minecraft treat it as a different add-on); the version shows in
-// the manifest version, the pack description and the download file names.
+// the manifest version, the pack description, and the download file names.
 //
 // Writes to dist/ (and, with --release, also copies into releases/ for committing):
 //   DungeonCrawler_vX.Y.Z.mcaddon      both packs, double-click to import
@@ -16,7 +16,7 @@ const PACKS = { BP: "packs/DungeonCrawlerBP", RP: "packs/DungeonCrawlerRP" };
 const FOLDERS = { BP: "DungeonCrawler_BP", RP: "DungeonCrawler_RP" };
 const NAMES = { BP: "Dungeon Crawler (Behavior)", RP: "Dungeon Crawler (Resources)" };
 const DESCRIPTIONS = {
-  BP: "Maze dungeons with traps, mobs, keys, loot and a Minotaur. Requires the Dungeon Crawler resource pack.",
+  BP: "Maze dungeons with traps, mobs, keys, loot, and a Minotaur. Requires the Dungeon Crawler resource pack.",
   RP: "Textures and models for the Dungeon Crawler add-on.",
 };
 

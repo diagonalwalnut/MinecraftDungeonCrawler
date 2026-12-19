@@ -1,4 +1,4 @@
-// The Minotaur (charges, wall stuns and ground slams) and Mimics.
+// The Minotaur (charges, wall stuns, and ground slams) and Mimics.
 import { Entity, EntityDamageCause, Player, system, world } from "@minecraft/server";
 import { floorY, formatTime, Vec3 } from "../core/layout";
 import { centre } from "../core/plan";
