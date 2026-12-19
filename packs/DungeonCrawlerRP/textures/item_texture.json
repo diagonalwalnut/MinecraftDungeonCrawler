@@ -1,0 +1,12 @@
+{
+  "resource_pack_name": "dungeoncrawler",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "dc_dungeon_map": {
+      "textures": "textures/items/dc/dungeon_map"
+    },
+    "dc_dungeon_key": {
+      "textures": "textures/items/dc/dungeon_key"
+    }
+  }
+}
