@@ -1,4 +1,4 @@
-// Saved dungeons. Only the seed, options, position and progress are stored: the layout is
+// Saved dungeons. Only the seed, options, position, and progress are stored: the layout is
 // regenerated from the seed whenever it's needed.
 import { Dimension, world } from "@minecraft/server";
 import { bodyBox, Box, floorAt, floorY, fullBox, inBox, Placement, Vec3 } from "../core/layout";

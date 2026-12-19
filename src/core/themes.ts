@@ -13,7 +13,7 @@ export interface Palette {
   /** Random decorative floor tiles. */
   moss: string;
   step: string;
-  /** Pillars, stair posts and the tell-tale block in a secret wall. */
+  /** Pillars, stair posts, and the tell-tale block in a secret wall. */
   post: string;
   light: string;
   corridorLight: string;

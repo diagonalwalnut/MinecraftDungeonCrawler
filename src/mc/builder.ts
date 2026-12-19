@@ -43,7 +43,7 @@ function floorOps(dim: Dimension, d: Dungeon, plan: Plan, f: Floor, ops: Op[]): 
   const air = (x0: number, z0: number, x1: number, z1: number) =>
     ops.push(() => fillBox(dim, { x: d.ox + x0, y: Y + 1, z: d.oz + z0 }, { x: d.ox + x1, y: Y + 4, z: d.oz + z1 }, "minecraft:air"));
 
-  // Solid block of wall, then the floor slab, then carve out cells, openings and rooms.
+  // Solid block of wall, then the floor slab, then carve out cells, openings, and rooms.
   ops.push(() => fillBox(dim, { x: d.ox, y: Y, z: d.oz }, { x: d.ox + W - 1, y: Y + 5, z: d.oz + W - 1 }, pal.wall));
   ops.push(() => fillBox(dim, { x: d.ox, y: Y, z: d.oz }, { x: d.ox + W - 1, y: Y, z: d.oz + W - 1 }, pal.floor));
   for (let r = 0; r < f.cols; r++)
@@ -127,7 +127,7 @@ function entranceOps(dim: Dimension, d: Dungeon, plan: Plan, ops: Op[]): void {
   const e = d.entrance;
   const s = spiral(e.x, e.z, e.y - 1, d.top);
   ops.push(() => {
-    // Line the shaft so caves, water and lava stay out.
+    // Line the shaft so caves, water, and lava stay out.
     const y0 = d.top + 5;
     const y1 = e.y - 2;
     if (y1 >= y0) {

@@ -1,4 +1,4 @@
-// Where a planned dungeon sits in the world: floor heights, bounds and the spiral staircases.
+// Where a planned dungeon sits in the world: floor heights, bounds, and the spiral staircases.
 import { centre, Plan } from "./plan";
 
 export interface Vec3 {

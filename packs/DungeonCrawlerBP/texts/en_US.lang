@@ -1,5 +1,5 @@
 pack.name=Dungeon Crawler
-pack.description=Maze dungeons with traps, mobs, keys, loot and a Minotaur.
+pack.description=Maze dungeons with traps, mobs, keys, loot, and a Minotaur.
 item.dc:dungeon_map.name=Dungeon Map
 item.dc:dungeon_key.name=Dungeon Key
 item.dc:dungeon_coin.name=Dungeon Coin

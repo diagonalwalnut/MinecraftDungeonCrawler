@@ -1,4 +1,4 @@
-// Pure dungeon generator: mazes, rooms, traps, enemies and chests for every floor.
+// Pure dungeon generator: mazes, rooms, traps, enemies, and chests for every floor.
 // No Minecraft imports, so it can be unit tested. Coordinates here are "floor-local" blocks:
 // x and z start at 0 on the dungeon's west and north outer walls. Wall lines sit on multiples of
 // CELL, and cell (c, r) is the open 3x3 square from 4c+1 to 4c+3 (x) and 4r+1 to 4r+3 (z).
@@ -525,7 +525,7 @@ function buildFloor(rng: Rng, plan: Plan, index: number, startRect: Rect | undef
 export interface GenOptions {
   /** Floor themes. Default "classic" (the original look). */
   theme?: ThemeChoice;
-  /** Secret walls, vaults and shrines (added in 0.2). */
+  /** Secret walls, vaults, and shrines (added in 0.2). */
   secrets?: boolean;
 }
 

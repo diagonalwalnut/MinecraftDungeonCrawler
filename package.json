@@ -2,7 +2,7 @@
   "name": "minecraft-dungeon-crawler",
   "version": "0.1.0",
   "private": true,
-  "description": "Minecraft Bedrock add-on: generated maze dungeons with traps, mobs, keys, loot and a Minotaur",
+  "description": "Minecraft Bedrock add-on: generated maze dungeons with traps, mobs, keys, loot, and a Minotaur",
   "type": "module",
   "scripts": {
     "gen": "node tools/gen-assets.mjs",

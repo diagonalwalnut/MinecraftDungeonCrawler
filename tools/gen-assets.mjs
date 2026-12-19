@@ -1,4 +1,4 @@
-// Generates the item and entity definitions, models, animations, textures, recipe and language files.
+// Generates the item and entity definitions, models, animations, textures, recipe, and language files.
 // Run with `npm run gen`. Output is committed so the packs work without running this.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -335,7 +335,7 @@ const minotaurBones = [
   },
 ];
 
-// Mimic: a chest with teeth, a tongue and eyes on the lid.
+// Mimic: a chest with teeth, a tongue, and eyes on the lid.
 const lidFace = (tex, x0, y0, w, h) => {
   const ey = y0 + 1;
   for (const ex of [x0 + 3, x0 + w - 5]) {
@@ -594,7 +594,7 @@ write(join(BP, "entities/mimic.json"), {
   },
 });
 
-// The Merchant: stands still, can't be hurt, trades for Dungeon Coins and emeralds.
+// The Merchant: stands still, can't be hurt, and trades for Dungeon Coins and emeralds.
 write(join(BP, "entities/merchant.json"), {
   format_version: FORMAT,
   "minecraft:entity": {
@@ -706,7 +706,7 @@ write(join(RP, "textures/item_texture.json"), { resource_pack_name: "dungeoncraw
 
 const packLang = (desc) => [`pack.name=Dungeon Crawler`, `pack.description=${desc}`];
 write(join(RP, "texts/en_US.lang"), [...packLang("Textures and models for the Dungeon Crawler add-on."), ...lang].join("\n") + "\n");
-write(join(BP, "texts/en_US.lang"), [...packLang("Maze dungeons with traps, mobs, keys, loot and a Minotaur."), ...lang].join("\n") + "\n");
+write(join(BP, "texts/en_US.lang"), [...packLang("Maze dungeons with traps, mobs, keys, loot, and a Minotaur."), ...lang].join("\n") + "\n");
 write(join(RP, "texts/languages.json"), ["en_US"]);
 write(join(BP, "texts/languages.json"), ["en_US"]);
 

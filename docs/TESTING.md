@@ -12,9 +12,9 @@ Import `DungeonCrawler_vX.Y.Z.mcaddon` (from `releases/`, `npm run package`, or 
 - [ ] Large dungeon: does the whole thing build, or are parts missing at the edges? (If so, raise simulation distance.)
 
 ## Exploring
-- [ ] Floor 1 is stone bricks, floor 2 deepslate, floor 3 blackstone. Corridors are 3 wide and 4 tall.
-- [ ] The first room has a starter chest. Lanterns in room corners, a few soul lanterns and cobwebs in corridors.
-- [ ] The hotbar display shows floor, goal and time.
+- [ ] Floor 1 is stone bricks, floor 2 deepslate, and floor 3 blackstone. Corridors are 3 wide and 4 tall.
+- [ ] The first room has a starter chest. Lanterns in room corners, and a few soul lanterns and cobwebs in corridors.
+- [ ] The hotbar display shows floor, goal, and time.
 - [ ] Mobs appear when you approach rooms and dead ends; deeper floors have tougher mobs.
 - [ ] The Key Room has a named Key Keeper and a chest with a glinting Floor Key.
 - [ ] The stairs cage won't open without the key ("Locked" message), and opens with it (key used up).
@@ -45,22 +45,22 @@ Import `DungeonCrawler_vX.Y.Z.mcaddon` (from `releases/`, `npm run package`, or 
 ## 0.2: themes
 - [ ] The map form has a Theme dropdown. Mixed gives each floor a different theme (listed in the chat message and on the Reset/Remove screen).
 - [ ] Reaching each floor's first room shows "Floor N: <theme>" with a one-line intro.
-- [ ] Crypt: andesite floor, bone block tiles, skeletons and zombie villagers.
+- [ ] Crypt: andesite floor, bone block tiles, and skeletons and zombie villagers.
 - [ ] Frozen Halls: packed ice walls and floor (slippery), snow hint tiles, soul lanterns, strays. **Is the ice too slippery to fight on?** No flame traps.
-- [ ] Jungle Temple: mossy cobblestone, moss tiles, spiders and slimes, lots of arrow traps.
-- [ ] Nether Forge: nether bricks, magma tiles that burn, shroomlights, blazes and wither skeletons. **Too hard on floor 1?**
+- [ ] Jungle Temple: mossy cobblestone, moss tiles, spiders and slimes, and lots of arrow traps.
+- [ ] Nether Forge: nether bricks, magma tiles that burn, shroomlights, and blazes and wither skeletons. **Too hard on floor 1?**
 - [ ] Chests include the theme's extras and a few Dungeon Coins.
 
 ## 0.2: secret walls
 - [ ] Some walls have one odd block at eye height. Hitting it (or using it) opens a 3-wide passage with smoke and a sound.
 - [ ] Secret vault: sealed 3x3 room with a chest that has more and better loot.
-- [ ] Shrine: sealed room with an enchanting table on a pillar. Stepping in heals you fully and gives regeneration, strength and absorption, once.
+- [ ] Shrine: sealed room with an enchanting table on a pillar. Stepping in heals you fully and gives regeneration, strength, and absorption, once.
 - [ ] Hidden shortcut: connects two corridors that are far apart by the maze.
 - [ ] Walls without the odd block can't be opened. Reset closes the secret walls again.
 
 ## 0.2: merchant and coins
 - [ ] Every floor after the first has a named Merchant by the stairs. It can't be hurt or pushed and looks at you.
-- [ ] Its trade screen opens and offers food, potions and gear for Dungeon Coins or emeralds. **Prices fair?**
+- [ ] Its trade screen opens and offers food, potions, and gear for Dungeon Coins or emeralds. **Prices fair?**
 - [ ] Dungeon mobs drop coins about half the time.
 - [ ] Floor Map: used inside the dungeon, shows the distance and direction to the key and the stairs for 60 seconds, then stops. Outside a dungeon it says it only works inside.
 - [ ] A dungeon made with 0.1, after updating to 0.2, still plays the same (Classic, no secrets or merchants).

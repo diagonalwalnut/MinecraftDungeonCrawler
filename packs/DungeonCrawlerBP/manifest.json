@@ -2,12 +2,12 @@
   "format_version": 2,
   "header": {
     "name": "Dungeon Crawler (Behavior)",
-    "description": "Version 0.2.0. Maze dungeons with traps, mobs, keys, loot and a Minotaur. Requires the Dungeon Crawler resource pack.",
+    "description": "Version 0.2.1. Maze dungeons with traps, mobs, keys, loot, and a Minotaur. Requires the Dungeon Crawler resource pack.",
     "uuid": "6ffe85a9-b544-4759-a9b3-ed994cc1f780",
     "version": [
       0,
       2,
-      0
+      1
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         0,
         2,
-        0
+        1
       ]
     },
     {
@@ -33,7 +33,7 @@
       "version": [
         0,
         2,
-        0
+        1
       ]
     }
   ],
@@ -51,7 +51,7 @@
       "version": [
         0,
         2,
-        0
+        1
       ]
     }
   ]
